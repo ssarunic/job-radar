@@ -28,8 +28,9 @@ def test_add_company(tmp_path):
 
 def test_find_by_name_matches_slug_or_name_loosely(tmp_path):
     p = _csv(tmp_path)
-    assert registry.find_by_name("monzo", p)["slug"] == "monzo"
-    assert registry.find_by_name("  MONZO ", p)["slug"] == "monzo"
+    for q in ("monzo", "  MONZO "):
+        row = registry.find_by_name(q, p)
+        assert row is not None and row["slug"] == "monzo"
     assert registry.find_by_name("Cohere", p) is None
     assert registry.find_by_name("", p) is None
 

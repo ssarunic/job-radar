@@ -37,7 +37,9 @@ class FakeHttp:
             return FACET
         if "recruitingCEJobRequisitionDetails" in url:
             return DETAIL
-        off = int(re.search(r"offset=(\d+)", url).group(1))
+        m = re.search(r"offset=(\d+)", url)
+        assert m is not None
+        off = int(m.group(1))
         page = [_req(i) for i in range(off, min(off + self.per_page, self.total))]
         return {"items": [{"TotalJobsCount": self.total, "requisitionList": page}]}
 
@@ -103,4 +105,5 @@ def test_detect_ats_recognises_oracle():
 
 def test_discovery_from_oracle_url():
     info = discovery._from_url(CAREERS)
+    assert info is not None
     assert info["ats_type"] == "oracle" and info["careers_url"] == CAREERS

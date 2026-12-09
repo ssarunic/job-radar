@@ -1,0 +1,37 @@
+{
+  // Type checking for the whole repo, enforced in CI (`pyright` must report 0 errors).
+  //
+  // Two tiers:
+  //   * "standard" everywhere: catches real bugs (None misuse, wrong arg types,
+  //     bad attribute access) without demanding annotations on legacy code.
+  //   * "strict" for the paths listed below: no implicit Any anywhere ("Unknown"
+  //     types are errors), full annotations, generics with type arguments.
+  //
+  // The strict list is a ratchet: once a module passes strict, add it here and it
+  // can never regress. Grow it; don't shrink it. Check a candidate with
+  //   pyright --level error <path>   after temporarily adding it.
+  "typeCheckingMode": "standard",
+  "pythonVersion": "3.12",
+  "include": ["."],
+  "exclude": ["**/node_modules", "**/__pycache__", ".venv", "webapp/frontend", "outputs/__pycache__"],
+  "extraPaths": ["webapp/backend"],
+
+  "strict": [
+    "models",
+    "scripts/scheduler.py",
+    "scrapers/htmltext.py",
+    "scrapers/rate_limiter.py",
+    "services/claude_service.py",
+    "services/salary_parser.py",
+    "services/store.py",
+    "webapp/backend/schemas.py",
+    "webapp/backend/export_openapi.py"
+  ],
+
+  // Suppressions must name the rule (`# pyright: ignore[ruleName]`). Stale ones
+  // warn rather than fail: the optional-Playwright import ignores are only needed
+  // where Playwright isn't installed (CI, the Pi), so they're "stale" on dev boxes
+  // that have it.
+  "enableTypeIgnoreComments": false,
+  "reportUnnecessaryTypeIgnoreComment": "warning"
+}

@@ -1,6 +1,7 @@
 """Exploratory enrichment: About-blurb extraction, HQ inference, confidence."""
 from outputs import company_index
 from services import company_enricher
+from services.claude_service import CompanyFacts
 
 NOW = "2026-06-27T00:00:00+00:00"
 
@@ -46,8 +47,8 @@ def test_low_confidence_when_no_descriptions():
 def test_claude_path_sets_high_confidence():
     class FakeClaude:
         def extract_company(self, text, name):
-            return {"description": "An AI lab.", "industry": "AI",
-                    "hq_location": "San Francisco, USA", "year_founded": 2021}
+            return CompanyFacts(description="An AI lab.", industry="AI",
+                                hq_location="San Francisco, USA", year_founded=2021)
     c = company_enricher.enrich({"name": "Acme", "slug": "acme"},
                                 [{"description": "About Acme...", "location": "SF"}],
                                 FakeClaude(), NOW)

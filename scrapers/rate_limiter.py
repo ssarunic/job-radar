@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 
 
 class RateLimiter:
-    def __init__(self, per_sec: float = 1.0):
+    def __init__(self, per_sec: float = 1.0) -> None:
         self.min_interval = 1.0 / per_sec if per_sec > 0 else 0.0
         self._last: dict[str, float] = {}
 

@@ -24,7 +24,7 @@ _EMP = {
 }
 
 
-def _employment(code: str) -> str:
+def _employment(code: str | None) -> str:
     code = (code or "").lower()
     return _EMP.get(code, code.replace("_", " ").title())
 

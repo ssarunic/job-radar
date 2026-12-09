@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
-import { api, fmtRunTs } from "../api";
+import { api, fmtRunTs, type ChangeKind } from "../api";
 
-const GROUPS: [string, string][] = [
+const GROUPS: [ChangeKind, string][] = [
   ["added", "Added"],
   ["reopened", "Reopened"],
   ["updated", "Updated"],
@@ -11,20 +11,20 @@ const GROUPS: [string, string][] = [
 ];
 
 export default function RunDetail() {
-  const { ts } = useParams();
-  const run = useQuery({ queryKey: ["runs", ts], queryFn: () => api(`/runs/${ts}`) });
+  const { ts = "" } = useParams();
+  const run = useQuery({ queryKey: ["runs", ts], queryFn: () => api.run(ts) });
 
   if (run.isLoading) return <p className="muted">Loading…</p>;
   if (run.isError || !run.data)
     return <p className="muted">Not found. <Link to="/activity">← activity</Link></p>;
 
-  const changes: any[] = run.data.changes;
+  const changes = run.data.changes;
 
   return (
     <div className="page">
       <Link to="/activity" className="back">← activity</Link>
       <div className="company-head">
-        <h1>{ts ? fmtRunTs(ts) : "Run"}</h1>
+        <h1>{fmtRunTs(ts)}</h1>
       </div>
 
       {GROUPS.map(([key, label]) => {

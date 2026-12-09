@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { api, fmtRunAge, fmtRunTs } from "../api";
+import { api, fmtRunAge, fmtRunTs, type ChangeKind } from "../api";
 
-const CHANGE_ORDER = ["added", "reopened", "updated", "suspected_filled", "closed"];
-const CHANGE_LABEL: Record<string, string> = {
+const CHANGE_ORDER: ChangeKind[] = ["added", "reopened", "updated", "suspected_filled", "closed"];
+const CHANGE_LABEL: Record<ChangeKind, string> = {
   added: "added", reopened: "reopened", updated: "updated",
   suspected_filled: "susp. filled", closed: "closed",
 };
@@ -13,7 +13,7 @@ export default function Activity() {
   const [q, setQ] = useState("");
   const runs = useQuery({
     queryKey: ["runs", q],
-    queryFn: () => api(`/runs${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ""}`),
+    queryFn: () => api.runs(q.trim()),
   });
 
   return (
@@ -22,7 +22,7 @@ export default function Activity() {
         <input
           placeholder="Search runs by company or role…"
           value={q}
-          onChange={(e) => setQ(e.target.value)}
+          onChange={(e) => { setQ(e.target.value); }}
           style={{ flex: 1 }}
         />
       </div>
@@ -30,7 +30,7 @@ export default function Activity() {
       {runs.isLoading && <p className="muted">Loading…</p>}
       {runs.data && (
         <div className="list">
-          {runs.data.runs.map((r: any) => (
+          {runs.data.runs.map((r) => (
             <Link key={r.ts} to={`/activity/${r.ts}`} className="row clickable">
               <div className="row-main">
                 <span className="company">{fmtRunTs(r.ts)}</span>

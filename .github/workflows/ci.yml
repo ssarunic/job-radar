@@ -18,9 +18,12 @@ jobs:
           python-version: "3.12"
           cache: pip
       - name: Install Python deps
-        run: pip install -r requirements.txt fastapi "uvicorn[standard]" httpx pytest ruff==0.15.20
+        run: pip install -r requirements.txt -r requirements-dev.txt fastapi "uvicorn[standard]"
       - name: Lint Python (ruff)
         run: ruff check .
+      - name: Type-check Python (pyright)
+        # standard mode repo-wide + strict on the paths listed in pyrightconfig.json
+        run: pyright
       - name: Run test suite
         run: python -m pytest tests/ webapp/backend/tests/ -q
 
@@ -34,4 +37,11 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npm run lint
-          npm run build
+          npm run build          # runs `tsc` (strict) before bundling
+      - name: API types in sync with the backend
+        # src/api-types.ts is generated from the Pydantic response models. If this
+        # fails, run `npm run gen:api` in webapp/frontend and commit the result.
+        working-directory: webapp/frontend
+        run: |
+          npm run gen:api
+          git diff --exit-code -- src/api-types.ts

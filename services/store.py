@@ -12,7 +12,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
-def atomic_write_text(path, text: str) -> None:
+def atomic_write_text(path: str | os.PathLike[str], text: str) -> None:
     """Write text atomically (temp file in the same dir + os.replace), so a
     concurrent reader never observes a half-written file — the canonical store
     and derived index are shared across the web + scraper containers."""

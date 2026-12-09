@@ -1,7 +1,7 @@
 """Workable adapter — network-free, against a canned JSON client."""
 from scrapers.ats import workable
 from scrapers.ats.workable import _location, fetch_detail, fetch_listing, parse_job_url
-from scrapers.ladder import _build_rungs, detect_ats
+from scrapers.ladder import _ApiFetcher, _build_rungs, detect_ats
 from scrapers.result import EMPTY, OK
 from services import discovery
 
@@ -124,7 +124,8 @@ def test_ladder_registers_workable_as_api_rung():
     rungs = _build_rungs(company, {}, http)
     terminal, factory = rungs[0]
     fetcher = factory()
-    assert terminal and fetcher.rung_name == "workable" and fetcher.live_listing
+    assert terminal and isinstance(fetcher, _ApiFetcher)
+    assert fetcher.rung_name == "workable" and fetcher.live_listing
     res = fetcher.listing()
     assert res.status == OK and res.postings[0]["title"] == "Director of Product"
     assert fetcher.detail("https://apply.workable.com/cloudtalk/j/4BE1A55963/") == ""
@@ -143,8 +144,10 @@ def test_detect_ats_from_url_and_body():
 
 def test_discovery_from_url_forms():
     d = discovery.discover("https://apply.workable.com/cloudtalk/j/4BE1A55963", http=None)
+    assert d is not None
     assert d["ats_type"] == "workable" and d["ats_slug"] == "cloudtalk"
     assert d["careers_url"] == "https://apply.workable.com/cloudtalk/"
     assert d["slug"] == "cloudtalk"
     d = discovery.discover("https://cloudtalk.workable.com/", http=None)
+    assert d is not None
     assert d["ats_type"] == "workable" and d["ats_slug"] == "cloudtalk"

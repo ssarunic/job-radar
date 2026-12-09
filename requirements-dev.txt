@@ -1,0 +1,11 @@
+# Dev / CI tooling — pinned so CI and local runs agree on what's an error.
+#   pip install -r requirements.txt -r requirements-dev.txt fastapi "uvicorn[standard]"
+pytest>=9.1.1
+httpx>=0.27                       # FastAPI TestClient
+ruff==0.15.20
+pyright==1.1.414                  # config: pyrightconfig.json
+# Third-party stubs pyright resolves against (pinned: different stub versions =
+# different errors). bs4 ships its own types — don't add types-beautifulsoup4.
+types-requests==2.33.0.20261030
+types-PyYAML==6.0.12.20261206
+types-python-dateutil==2.9.0.20261122

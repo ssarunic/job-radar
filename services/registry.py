@@ -11,7 +11,7 @@ from services import store
 FIELDS = ["name", "slug", "careers_url", "ats_type", "ats_slug", "priority", "active"]
 
 
-def list_companies(path: Path = None) -> list[dict]:
+def list_companies(path: Path | None = None) -> list[dict]:
     path = path or store.config_dir() / "companies.csv"
     rows = []
     if not Path(path).exists():      # user-owned, not shipped: absent = nothing followed yet
@@ -53,7 +53,7 @@ def _same_company(a: dict, b: dict) -> bool:
     return bool(ua) and ua == ub
 
 
-def find_existing(row: dict, path: Path = None) -> dict | None:
+def find_existing(row: dict, path: Path | None = None) -> dict | None:
     path = path or store.config_dir() / "companies.csv"
     for r in list_companies(path):
         if _same_company(row, r):
@@ -61,7 +61,7 @@ def find_existing(row: dict, path: Path = None) -> dict | None:
     return None
 
 
-def find_by_name(query: str, path: Path = None) -> dict | None:
+def find_by_name(query: str, path: Path | None = None) -> dict | None:
     """The tracked company a typed name refers to (slug or name, case/punctuation
     insensitive) — lets `follow` answer "already tracking" before ATS discovery,
     which can't find boards with no name-probeable API (Talemetry, Workday, ...)."""
@@ -75,7 +75,7 @@ def find_by_name(query: str, path: Path = None) -> dict | None:
     return None
 
 
-def add_company(row: dict, path: Path = None) -> bool:
+def add_company(row: dict, path: Path | None = None) -> bool:
     """Append a company; return False if it's already tracked (slug / ATS / URL)."""
     path = path or store.config_dir() / "companies.csv"
     if find_existing(row, path) is not None:
@@ -86,7 +86,7 @@ def add_company(row: dict, path: Path = None) -> bool:
     return True
 
 
-def set_active(slug: str, active: bool, path: Path = None) -> bool:
+def set_active(slug: str, active: bool, path: Path | None = None) -> bool:
     """Toggle a company's active flag; return False if slug not found."""
     path = path or store.config_dir() / "companies.csv"
     rows = list_companies(path)

@@ -34,6 +34,7 @@ def _fetcher():
 
 def test_jobposting_ld_tolerates_trailing_comma():
     ld = talemetry.jobposting_ld(SAMPLE_HTML)
+    assert ld is not None
     assert ld["title"] == "Head of Product"
     assert ld["employmentType"] == "FULL_TIME"
 
@@ -42,9 +43,9 @@ def test_jobposting_ld_none_when_absent():
     assert talemetry.jobposting_ld("<html><body>no ld</body></html>") is None
 
 
-def test_detail_header_and_markdown():
+def test_detail_header_and_markdown(monkeypatch):
     f = _fetcher()
-    f._get = lambda url: FakeResp(text=SAMPLE_HTML)
+    monkeypatch.setattr(f, "_get", lambda url: FakeResp(text=SAMPLE_HTML))
     body = f.detail("https://x.com/jobs/1-head")
     assert "Employment type: Full time" in body     # FULL_TIME -> mapped
     assert "Date posted: 2026-06-19" in body
@@ -52,12 +53,13 @@ def test_detail_header_and_markdown():
     assert "- Own the **product**" in body           # clean Markdown
 
 
-def test_listing_builds_rows():
+def test_listing_builds_rows(monkeypatch):
     f = _fetcher()
-    f._get = lambda url: FakeResp(json_data={
+    resp = FakeResp(json_data={
         "total_entries": 1, "per_page": 100,
         "entries": [{"id": "abc", "permalink": "head-of-product",
                      "title": "Head of Product", "location": {"name": "London, United Kingdom"}}]})
+    monkeypatch.setattr(f, "_get", lambda url: resp)
     res = f.listing()
     assert res.status == "ok" and len(res.postings) == 1
     p = res.postings[0]
@@ -66,7 +68,7 @@ def test_listing_builds_rows():
     assert p["source_detail"] == "Talemetry"
 
 
-def test_listing_blocked_on_403():
+def test_listing_blocked_on_403(monkeypatch):
     f = _fetcher()
-    f._get = lambda url: FakeResp(status=403)
+    monkeypatch.setattr(f, "_get", lambda url: FakeResp(status=403))
     assert f.listing().status == "blocked"

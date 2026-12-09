@@ -151,7 +151,7 @@ def test_ladder_registers_screenloop_as_terminal_html_rung():
     rungs = _build_rungs(company, {}, FakeHttp({}))
     terminal, factory = rungs[0]
     f = factory()
-    assert terminal and f.rung_name == "screenloop"
+    assert terminal and isinstance(f, ScreenloopFetcher) and f.rung_name == "screenloop"
     assert f.live_listing and f.check_robots and f.needs_detail
     assert len(rungs) == 3                      # playwright + static fallbacks
 
@@ -168,6 +168,7 @@ def test_detect_ats_from_url_and_body():
 def test_discovery_from_url_forms():
     for url in (BOARD, BOARD + "/", JOB, JOB + "?tab=overview"):
         d = discovery.discover(url, http=None)
+        assert d is not None
         assert d["ats_type"] == "screenloop" and d["ats_slug"] == "homesearch", url
         assert d["careers_url"] == BOARD and d["slug"] == "homesearch"
         assert d["name"] == "Homesearch"
@@ -181,6 +182,7 @@ def test_discovery_by_name_probes_the_board_html_last():
     http = Http({"/careers/homesearch": _page("applicant_tracking/Careers/CareersPage",
                                               BOARD_PROPS)})
     d = discovery.discover("Homesearch", http)
+    assert d is not None
     assert d["ats_type"] == "screenloop" and d["ats_slug"] == "homesearch"
     assert d["careers_url"] == BOARD
     # a board that exists but lists nothing must not match

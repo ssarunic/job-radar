@@ -1,12 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
-import { api, RANK_LABEL, fmtSalary, fmtRunAge, fmtRunTs } from "../api";
+import { api, RANK_LABEL, fmtSalary, fmtRunAge, fmtRunTs, type JobsQuery } from "../api";
 import { useScrollRestore } from "../hooks";
 
 // Filters live in the URL (not useState) so the exact list survives navigating to a
 // job and back, browser back/forward, and reload — and filtered views are shareable.
 // Param names match the API's. Defaults are omitted to keep "/" clean.
-const DEFAULTS: Record<string, string> = { status: "open", min_rank: "0", sort: "seniority", q: "" };
+const DEFAULTS = { status: "open", min_rank: "0", sort: "seniority", q: "" };
+type Filter = keyof typeof DEFAULTS;
 
 export default function JobsList() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -17,7 +18,7 @@ export default function JobsList() {
   const sort = searchParams.get("sort") ?? DEFAULTS.sort;
   const q = searchParams.get("q") ?? DEFAULTS.q;
 
-  const setFilter = (name: string, value: string) =>
+  const setFilter = (name: Filter, value: string) => {
     setSearchParams(
       (prev) => {
         if (value === DEFAULTS[name]) prev.delete(name);
@@ -26,17 +27,18 @@ export default function JobsList() {
       },
       { replace: true },   // filter tweaks (incl. every keystroke) don't pollute history
     );
+  };
 
-  const stats = useQuery({ queryKey: ["stats"], queryFn: () => api("/stats") });
-  const profile = useQuery({ queryKey: ["profile"], queryFn: () => api("/profile") });
+  const stats = useQuery({ queryKey: ["stats"], queryFn: api.stats });
+  const profile = useQuery({ queryKey: ["profile"], queryFn: api.profile });
   const firstRun = profile.data?.companies_followed === 0;
 
-  const params = new URLSearchParams({ status, sort });
-  if (minRank) params.set("min_rank", String(minRank));
-  if (q) params.set("q", q);
+  const query: JobsQuery = { status, sort };
+  if (minRank) query.min_rank = minRank;
+  if (q) query.q = q;
   const jobs = useQuery({
     queryKey: ["jobs", status, minRank, sort, q],
-    queryFn: () => api(`/jobs?${params.toString()}`),
+    queryFn: () => api.jobs(query),
   });
 
   useScrollRestore(location.search, !!jobs.data);
@@ -93,7 +95,7 @@ export default function JobsList() {
       {jobs.isLoading && <p className="muted">Loading…</p>}
       {jobs.data && (
         <div className="list">
-          {jobs.data.jobs.map((j: any) => (
+          {jobs.data.jobs.map((j) => (
             <Link
               key={j.id}
               to={`/jobs/${j.id}`}
@@ -105,8 +107,8 @@ export default function JobsList() {
                 <span className="title">{j.title_raw}</span>
               </div>
               <div className="row-meta">
-                <span className="pill">{RANK_LABEL[j.seniority_rank] || j.seniority_level}</span>
-                <span className="loc">{(j.locations || []).join(", ")}</span>
+                <span className="pill">{RANK_LABEL[j.seniority_rank] ?? j.seniority_level}</span>
+                <span className="loc">{j.locations.join(", ")}</span>
                 {fmtSalary(j.salary) && <span className="salary">{fmtSalary(j.salary)}</span>}
                 <span className={`badge ${j.status}`}>{j.status.replace("_", " ")}</span>
                 <span className="muted date">{j.first_seen}</span>

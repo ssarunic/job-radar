@@ -8,7 +8,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 
 def _slugify(text: str, maxlen: int = 60) -> str:
-    out = []
+    out: list[str] = []
     prev_dash = False
     for ch in text.lower():
         if ch.isalnum():
@@ -64,7 +64,7 @@ class JobPosting:
     seniority_rank: int = 0
     employment_type: str = ""          # Full time | Part time | Contract | Unknown
     workplace_model: str = ""          # On site | Hybrid | Remote | Not stated
-    locations: list = field(default_factory=list)  # all accepted locations for this role
+    locations: list[str] = field(default_factory=list[str])  # all accepted locations for this role
     remote_eligible_regions: str = ""
     salary: Salary = field(default_factory=Salary)
     compensation_type: str = "Not Stated"
@@ -96,7 +96,7 @@ class JobPosting:
     def role_slug(self) -> str:
         return _slugify(self.title_raw or self.title_normalised)
 
-    def to_frontmatter(self) -> dict:
+    def to_frontmatter(self) -> dict[str, object]:
         """Scraper-managed frontmatter fields (lifecycle/user fields added by reconciler)."""
         return {
             "id": self.id,

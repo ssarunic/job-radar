@@ -3,7 +3,9 @@ from __future__ import annotations
 
 from urllib.parse import urljoin
 
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Tag
+
+from scrapers.htmltext import attr_str
 
 
 def listing(url: str, selectors: dict, http):
@@ -16,7 +18,7 @@ def listing(url: str, selectors: dict, http):
         link_el = card.select_one(selectors["link"]) if selectors.get("link") else card.find("a")
         if link_el is None and not selectors.get("link") and card.name == "a":
             link_el = card   # Framer/Webflow boards: the card itself is the anchor
-        href = link_el.get("href") if link_el else ""
+        href = attr_str(link_el, "href") if isinstance(link_el, Tag) else ""
         out.append({
             "title": (title_el.get_text(strip=True) if title_el else ""),
             "location": (loc_el.get_text(strip=True) if loc_el else ""),

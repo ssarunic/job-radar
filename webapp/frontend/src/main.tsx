@@ -7,7 +7,10 @@ import "./index.css";
 
 const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } });
 
-createRoot(document.getElementById("root")!).render(
+const root = document.getElementById("root");
+if (!root) throw new Error("index.html is missing #root");
+
+createRoot(root).render(
   <React.StrictMode>
     <QueryClientProvider client={qc}>
       <BrowserRouter>

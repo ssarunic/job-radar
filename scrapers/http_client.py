@@ -36,7 +36,7 @@ class HttpClient:
     def request(self, method: str, url: str, **kwargs) -> requests.Response:
         kwargs.setdefault("timeout", self.timeout)
         backoff = 1.0
-        last_exc = None
+        last_exc: requests.RequestException | None = None
         for attempt in range(self.retries + 1):
             self.wait(url)
             try:
@@ -54,7 +54,7 @@ class HttpClient:
                 continue
             resp.raise_for_status()
             return resp
-        raise last_exc  # pragma: no cover
+        raise last_exc or RuntimeError("retry loop exhausted")  # pragma: no cover
 
     def get(self, url: str, **kwargs) -> requests.Response:
         return self.request("GET", url, **kwargs)

@@ -6,6 +6,7 @@ stops on `ok`. A specific-ATS rung treats `empty` as terminal (trust the API);
 """
 from __future__ import annotations
 
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 
 from scrapers import static_scraper
@@ -17,7 +18,10 @@ from scrapers.ats.screenloop import ScreenloopFetcher
 from scrapers.ats.talemetry import TalemetryFetcher
 from scrapers.ats.workday import WorkdayFetcher
 from scrapers.playwright_scraper import PlaywrightSession
-from scrapers.result import BLOCKED, EMPTY, ERROR, OK, ListingResult
+from scrapers.result import BLOCKED, EMPTY, ERROR, OK, Fetcher, ListingResult
+
+# (terminal_on_empty, factory): an EMPTY from a terminal rung stops the ladder
+Rung = tuple[bool, Callable[[], Fetcher]]
 
 _API_MODULES = {"greenhouse": greenhouse, "ashby": ashby,
                 "lever": lever, "smartrecruiters": smartrecruiters,
@@ -92,7 +96,7 @@ class _PlaywrightFetcher:
         self.settings = http.settings
         self.careers_url = company["careers_url"]
         self.selectors, self.wait_for = selectors, wait_for
-        self.session = None
+        self.session: PlaywrightSession | None = None
 
     def __enter__(self):
         self.session = PlaywrightSession(self.settings).__enter__()
@@ -103,11 +107,16 @@ class _PlaywrightFetcher:
             self.session.__exit__(*exc)
         return False
 
+    def _session(self) -> PlaywrightSession:
+        if self.session is None:
+            raise RuntimeError("playwright fetcher used outside its `with` block")
+        return self.session
+
     def listing(self) -> ListingResult:
         if not self.selectors.get("job_card"):
             return ListingResult(EMPTY, [], self.rung_name, "no selectors configured")
         self.http.wait(self.careers_url)
-        raw, status = self.session.listing(self.careers_url, self.selectors, self.wait_for)
+        raw, status = self._session().listing(self.careers_url, self.selectors, self.wait_for)
         st = {"ok": OK, "blocked": BLOCKED}.get(status, EMPTY)
         return ListingResult(st, raw, self.rung_name)
 
@@ -115,7 +124,7 @@ class _PlaywrightFetcher:
         if not url:
             return ""
         self.http.wait(url)
-        return self.session.detail(url)
+        return self._session().detail(url)
 
 
 class _StaticFetcher:
@@ -148,7 +157,7 @@ class _StaticFetcher:
 
 # --- rung planning + attempt loop ----------------------------------------------
 
-def _build_rungs(company, profile, http):
+def _build_rungs(company, profile, http) -> list[Rung]:
     """Return ordered list of (terminal_on_empty, factory). The first rung is the
     primary (ATS API or, for custom/auto, Playwright); discovery fallbacks follow."""
     ats = (company.get("ats_type") or "auto").lower()
@@ -158,12 +167,12 @@ def _build_rungs(company, profile, http):
     selectors = profile.get("selectors", {})
     wait_for = profile.get("wait_for")
     query = profile.get("ats_query", "product")
-    playwright = (False, lambda: _PlaywrightFetcher(company, http, selectors, wait_for))
-    static = (False, lambda: _StaticFetcher(company, http, selectors))
+    playwright: Rung = (False, lambda: _PlaywrightFetcher(company, http, selectors, wait_for))
+    static: Rung = (False, lambda: _StaticFetcher(company, http, selectors))
 
     if ats in _API_MODULES:
         module = _API_MODULES[ats]
-        primary = (True, lambda: _ApiFetcher(company, http, module, ats))
+        primary: Rung = (True, lambda: _ApiFetcher(company, http, module, ats))
         return [primary, playwright, static]   # fall back only on error/blocked
     if ats == "workday":
         return [(True, lambda: WorkdayFetcher(company, http, query)), playwright, static]
@@ -184,7 +193,7 @@ def _build_rungs(company, profile, http):
     return [playwright, static]
 
 
-def _attempt(http, rungs) -> tuple[object, ListingResult]:
+def _attempt(http, rungs: list[Rung]) -> tuple[Fetcher | None, ListingResult]:
     """Try rungs in order. Return (open_fetcher, result) on OK (fetcher stays open
     for detail), else (None, last_result)."""
     last = ListingResult(ERROR, [], "none", "no rungs configured")
@@ -192,13 +201,13 @@ def _attempt(http, rungs) -> tuple[object, ListingResult]:
         fetcher = factory()
         try:
             fetcher.__enter__()   # in try: a missing optional browser degrades gracefully
-            if getattr(fetcher, "check_robots", False) and \
+            if fetcher.check_robots and \
                     not http.allowed(getattr(fetcher, "careers_url", "")):
                 res = ListingResult(BLOCKED, [], fetcher.rung_name, "robots.txt disallowed")
             else:
                 res = fetcher.listing()
         except Exception as e:  # noqa: BLE001 — convert to structured error (#1)
-            res = ListingResult(ERROR, [], getattr(fetcher, "rung_name", "?"), str(e)[:200])
+            res = ListingResult(ERROR, [], fetcher.rung_name, str(e)[:200])
         if res.ok:
             return fetcher, res
         try:
@@ -212,7 +221,8 @@ def _attempt(http, rungs) -> tuple[object, ListingResult]:
 
 
 @contextmanager
-def open_company(company: dict, profile: dict, http):
+def open_company(company: dict, profile: dict, http
+                 ) -> Iterator[tuple[Fetcher | None, ListingResult]]:
     """Run the ladder for one company; yield (fetcher_or_None, ListingResult)."""
     rungs = _build_rungs(company, profile, http)
     fetcher, result = _attempt(http, rungs)

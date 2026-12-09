@@ -60,6 +60,17 @@ Stack: Python 3.12+, requests + BeautifulSoup4, curl_cffi, anthropic, click,
 python-dateutil; web app is FastAPI + React (Vite). Most logic stays hardcoded to
 keep cost low (~$15–30 for 300 companies vs $150+ pure-API).
 
+## Type Safety (CI-enforced — `specs/type-safety.md`)
+
+- `pyright` must stay at 0 errors: **standard** mode repo-wide, **strict** on the
+  paths listed in `pyrightconfig.json`. That list is a ratchet: grow it (and the
+  matching glob in `ruff.toml`), never shrink it. No `Any`; suppressions name the rule.
+- Untyped data gets a **Pydantic model where it enters** (LLM output in
+  `claude_service.py`, API responses in `webapp/backend/schemas.py`).
+- The frontend's API types are **generated**: after changing a backend model, run
+  `npm run gen:api` in `webapp/frontend/` and commit `src/api-types.ts`. Call the API
+  through the typed `api.*` functions in `src/api.ts`, never raw `fetch` + casts.
+
 ## Domain Rules That Are Easy To Get Wrong
 
 These are the non-obvious rules the implementation must encode (product-spec §11–15). They drive most of the business logic:

@@ -1,23 +1,11 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, apiSend } from "../api";
+import { api, type ProfileUpdate, type ProfileView } from "../api";
 
-type Profile = {
-  search_label?: string;
-  seniority_min?: number;
-  include_product_owner?: boolean;
-  include_ai_innovation?: boolean;
-  exclude_titles?: string[];
-  employment?: string[];
-  recency_days?: number;
-  max_roles_per_company?: number;
-  custom_patterns?: unknown[];
-};
-// Geography as it applies (profile value, else the built-in default) — from the API,
-// so this page never carries its own copy of the defaults.
-type Geo = { home_city: string; home_terms: string[]; remote_regions: string[]; workplace: string[] };
-type Data = { profile: Profile; location: Geo; companies_followed: number };
+// The profile + the geography as it applies (profile value, else the built-in
+// default) — from the API, so this page never carries its own copy of the defaults.
+type Data = ProfileView;
 
 const SENIORITY: [number, string][] = [
   [9, "C-level only"],
@@ -52,13 +40,13 @@ const sameTerms = (a: string[], b: string[]) => a.join("\n") === b.join("\n");
 // form and continues to Companies. Advanced fields (custom_patterns, operational
 // knobs) are shown but stay file-edited (docs/configuration.md).
 export default function Settings({ firstRun = false }: { firstRun?: boolean }) {
-  const current = useQuery({ queryKey: ["profile"], queryFn: () => api("/profile") });
+  const current = useQuery({ queryKey: ["profile"], queryFn: api.profile });
   const [editing, setEditing] = useState(firstRun);
   const navigate = useNavigate();
 
   if (current.isLoading) return <p className="muted">Loading…</p>;
   if (!current.data) return <p className="error">Couldn’t load settings.</p>;
-  const data = current.data as Data;
+  const data = current.data;
 
   return (
     <div className="page settings">
@@ -70,7 +58,10 @@ export default function Settings({ firstRun = false }: { firstRun?: boolean }) {
         <SettingsForm
           data={data}
           saveLabel={firstRun ? "Save & pick companies" : "Save"}
-          onDone={() => (firstRun ? navigate("/companies") : setEditing(false))}
+          onDone={() => {
+            if (firstRun) void navigate("/companies");
+            else setEditing(false);
+          }}
           onCancel={firstRun ? undefined : () => setEditing(false)}
         />
       ) : (
@@ -209,7 +200,7 @@ function SettingsForm({ data, saveLabel, onDone, onCancel }: {
   const save = async () => {
     // Send only what changed: untouched fields keep following the defaults, and
     // an unchanged form doesn't rewrite the profile file at all.
-    const body: Record<string, unknown> = {};
+    const body: ProfileUpdate = {};
     if (label.trim() && label.trim() !== cur.label) body.search_label = label.trim();
     if (Number(seniorityMin) !== cur.seniorityMin) body.seniority_min = Number(seniorityMin);
     if (includePO !== cur.includePO) body.include_product_owner = includePO;
@@ -248,11 +239,11 @@ function SettingsForm({ data, saveLabel, onDone, onCancel }: {
     setSaving(true);
     setError("");
     try {
-      await apiSend("/profile", "PUT", body);
+      await api.saveProfile(body);
       await qc.invalidateQueries({ queryKey: ["profile"] });
       onDone();
     } catch (e) {
-      setError((e as Error).message);
+      setError(e instanceof Error ? e.message : String(e));
       setSaving(false);
     }
   };
@@ -353,7 +344,7 @@ function SettingsForm({ data, saveLabel, onDone, onCancel }: {
 
       {error && <p className="error">{error}</p>}
       <div className="actions">
-        <button className="apply" onClick={save} disabled={saving}>
+        <button className="apply" onClick={() => void save()} disabled={saving}>
           {saving ? "Saving…" : saveLabel}
         </button>
         {onCancel && <button onClick={onCancel} disabled={saving}>Cancel</button>}

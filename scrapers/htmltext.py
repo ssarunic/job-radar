@@ -4,8 +4,18 @@ from __future__ import annotations
 import html as _html
 import re
 
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Tag
 from markdownify import markdownify as _md
+
+
+def attr_str(tag: Tag | None, name: str) -> str:
+    """A tag attribute as a plain string ("" when absent; multi-valued attrs joined)."""
+    if tag is None:
+        return ""
+    v = tag.get(name)
+    if v is None:
+        return ""
+    return v if isinstance(v, str) else " ".join(v)
 
 
 def html_to_text(content: str) -> str:

@@ -185,7 +185,7 @@ def allowed_workplaces(profile: dict) -> list[str]:
     """The work types the seeker keeps, as they apply: `workplace` (default all),
     minus Remote when the older `allow_remote: false` is set."""
     chosen = (profile or {}).get("workplace")
-    picked = ([m for m in WORKPLACE_MODELS if m in chosen] if chosen is not None
+    picked: list[str] = ([m for m in WORKPLACE_MODELS if m in chosen] if chosen is not None
               else list(WORKPLACE_MODELS))
     if not (profile or {}).get("allow_remote", True):
         picked = [m for m in picked if m != "Remote"]

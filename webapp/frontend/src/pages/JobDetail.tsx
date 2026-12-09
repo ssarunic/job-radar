@@ -3,12 +3,14 @@ import { useParams, useLocation, Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { api, apiSend, fmtSalary } from "../api";
+import { api, fmtSalary, type JobUpdate } from "../api";
 import Icon from "../components/Icon";
 
 // navigator.clipboard needs a secure context; the app is normally served over
 // plain http on the tailnet, so fall back to the textarea/execCommand trick.
 async function copyText(text: string) {
+  // lib.dom types `clipboard` as always present; it's undefined outside a secure context
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
   if (window.isSecureContext && navigator.clipboard) {
     await navigator.clipboard.writeText(text);
     return;
@@ -19,6 +21,7 @@ async function copyText(text: string) {
   ta.style.opacity = "0";
   document.body.appendChild(ta);
   ta.select();
+  // eslint-disable-next-line @typescript-eslint/no-deprecated -- only option over plain http
   const ok = document.execCommand("copy");   // returns false when blocked, doesn't throw
   ta.remove();
   if (!ok) throw new Error("copy blocked");
@@ -33,7 +36,7 @@ function withRejectedNote(notes: string | null | undefined) {
 }
 
 export default function JobDetail() {
-  const { id } = useParams();
+  const { id = "" } = useParams();
   const qc = useQueryClient();
   // The list passes its filter query via link state; back returns to that exact view.
   // Deep links (Slack, MCP) carry no state -> plain unfiltered list.
@@ -41,16 +44,15 @@ export default function JobDetail() {
   const back = { pathname: "/", search: fromSearch };
   const { data, isLoading, isError } = useQuery({
     queryKey: ["job", id],
-    queryFn: () => api(`/jobs/${id}`),
+    queryFn: () => api.job(id),
   });
 
   const update = useMutation({
-    mutationFn: (patch: { status?: string; notes?: string }) =>
-      apiSend(`/jobs/${id}`, "PATCH", patch),
+    mutationFn: (patch: JobUpdate) => api.updateJob(id, patch),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["job", id] });
-      qc.invalidateQueries({ queryKey: ["jobs"] });   // status shows in the list
-      qc.invalidateQueries({ queryKey: ["stats"] });
+      void qc.invalidateQueries({ queryKey: ["job", id] });
+      void qc.invalidateQueries({ queryKey: ["jobs"] });   // status shows in the list
+      void qc.invalidateQueries({ queryKey: ["stats"] });
     },
   });
 
@@ -64,7 +66,7 @@ export default function JobDetail() {
   if (isLoading) return <p className="muted">Loading…</p>;
   if (isError || !data) return <p className="muted">Not found. <Link to={back}>← all roles</Link></p>;
 
-  const d: any = data;
+  const d = data;
   const sal = fmtSalary(d.salary);
   const open = d.status === "open";
   const applied = d.status === "applied";
@@ -81,7 +83,7 @@ export default function JobDetail() {
     } catch {
       setCopied("failed");
     }
-    copiedReset.current = window.setTimeout(() => setCopied("idle"), 2000);
+    copiedReset.current = window.setTimeout(() => { setCopied("idle"); }, 2000);
   };
   return (
     <article className="detail">
@@ -91,7 +93,7 @@ export default function JobDetail() {
         {d.company} · <span className={`badge ${d.status}`}>{d.status.replace("_", " ")}</span>
       </div>
       <div className="facts">
-        <span>📍 {(d.locations || []).join(", ")}</span>
+        <span>📍 {d.locations.join(", ")}</span>
         <span>🎚️ {d.seniority_level} (r{d.seniority_rank})</span>
         {sal && <span>💷 {sal}</span>}
         {d.workplace_model && <span>🏢 {d.workplace_model}</span>}
@@ -103,7 +105,7 @@ export default function JobDetail() {
         <a className="apply" href={d.job_ad_url} target="_blank" rel="noreferrer">
           View original <Icon name="external-link" size={14} />
         </a>
-        <button disabled={copied === "busy"} onClick={copyMarkdown}
+        <button disabled={copied === "busy"} onClick={() => void copyMarkdown()}
                 title="Copy the role as Markdown — facts, ad text and notes">
           {copied === "done" ? <><Icon name="check" /> Copied</>
             : copied === "failed" ? "Copy failed"
@@ -138,8 +140,8 @@ export default function JobDetail() {
       <section className="ad">
         <ReactMarkdown remarkPlugins={[remarkGfm]}>{d.ad_markdown}</ReactMarkdown>
       </section>
-      <NotesSection key={d.notes ?? ""} notes={d.notes ?? ""} saving={update.isPending}
-                    onSave={(notes) => update.mutate({ notes })} />
+      <NotesSection key={d.notes} notes={d.notes} saving={update.isPending}
+                    onSave={(notes) => { update.mutate({ notes }); }} />
     </article>
   );
 }

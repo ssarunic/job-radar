@@ -8,6 +8,8 @@ __pycache__/
 # web app build artifacts
 webapp/frontend/node_modules/
 webapp/frontend/dist/
+# intermediate of `npm run gen:api` (the generated src/api-types.ts is committed)
+webapp/frontend/openapi.json
 webapp/backend/.venv/
 uv.lock
 

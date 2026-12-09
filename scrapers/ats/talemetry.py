@@ -131,7 +131,10 @@ class TalemetryFetcher:
         ld = jobposting_ld(html)
         if not ld:
             return ""
-        header = (f"Employment type: {_EMP.get(ld.get('employmentType'), '')}\n"
+        emp = ld.get("employmentType")
+        if isinstance(emp, list):   # schema.org allows an array (["FULL_TIME", ...])
+            emp = next((e for e in emp if isinstance(e, str)), "")
+        header = (f"Employment type: {_EMP.get(str(emp or ''), '')}\n"
                   f"Workplace type: {ld.get('jobLocationType') or ''}\n"
                   f"Date posted: {ld.get('datePosted', '')}\n\n")
         return header + html_to_markdown(ld.get("description", ""))

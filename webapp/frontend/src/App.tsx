@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Routes, Route, Link, NavLink } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, apiSend } from "./api";
+import { api } from "./api";
 import JobsList from "./pages/JobsList";
 import JobDetail from "./pages/JobDetail";
 import Companies from "./pages/Companies";
@@ -19,13 +19,13 @@ function RefreshButton() {
   // no setState-in-effect). A POST kicks it off; the interval stops itself at done.
   const status = useQuery({
     queryKey: ["seek"],
-    queryFn: () => api("/seek"),
+    queryFn: api.seekStatus,
     refetchInterval: (q) => (q.state.data?.running ? 1500 : false),
   });
   const running = !!status.data?.running;
 
   const start = useMutation({
-    mutationFn: () => apiSend("/seek", "POST"),
+    mutationFn: api.startSeek,
     onSettled: () => status.refetch(),   // success → start polling; 409 → just sync state
   });
 
@@ -34,15 +34,16 @@ function RefreshButton() {
   const wasRunning = useRef(false);
   useEffect(() => {
     if (wasRunning.current && !running) {
-      ["jobs", "stats", "companies", "runs"].forEach((k) =>
-        qc.invalidateQueries({ queryKey: [k] }));
+      for (const k of ["jobs", "stats", "companies", "runs"]) {
+        void qc.invalidateQueries({ queryKey: [k] });
+      }
     }
     wasRunning.current = running;
   }, [running, qc]);
 
   const total = status.data?.total ?? 0;
   const done = status.data?.done ?? 0;
-  const current = status.data?.current as string | undefined;
+  const current = status.data?.current;
   const pct = total ? Math.min(100, Math.round((done / total) * 100)) : 8; // 8% = indeterminate
   const msg = running
     ? ""

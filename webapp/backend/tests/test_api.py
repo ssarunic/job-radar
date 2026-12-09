@@ -312,7 +312,7 @@ def test_manual_seek_runs_and_reports(client, monkeypatch):
 
 
 def test_seek_conflict_when_running(client, monkeypatch):
-    monkeypatch.setitem(webapp._seek_state, "running", True)
+    monkeypatch.setattr(webapp._seek_state, "running", True)
     assert client.post("/api/seek").status_code == 409
 
 

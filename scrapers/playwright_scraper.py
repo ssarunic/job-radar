@@ -37,10 +37,14 @@ class PlaywrightSession:
         self.ctx = None
 
     def __enter__(self):
-        from playwright.sync_api import sync_playwright
+        from playwright.sync_api import (  # pyright: ignore[reportMissingImports] — optional
+            sync_playwright,
+        )
         self._stealth_cm = None
         if self.settings.get("stealth"):
-            from playwright_stealth import Stealth
+            from playwright_stealth import (  # pyright: ignore[reportMissingImports] — optional
+                Stealth,
+            )
             self._stealth_cm = Stealth().use_sync(sync_playwright())
             self._pw = self._stealth_cm.__enter__()
         else:
@@ -72,6 +76,11 @@ class PlaywrightSession:
         elif self._pw:
             self._pw.stop()
 
+    def _context(self):
+        if self.ctx is None:
+            raise RuntimeError("PlaywrightSession used outside its `with` block")
+        return self.ctx
+
     def _goto_clear(self, page, url: str, wait_for: str | None) -> str:
         """Navigate and attempt to ride out a Cloudflare managed challenge.
         Returns 'ok' | 'blocked'."""
@@ -92,7 +101,7 @@ class PlaywrightSession:
 
     def listing(self, url: str, selectors: dict, wait_for: str | None):
         """Return (postings, status). status in {ok, blocked, empty}."""
-        page = self.ctx.new_page()
+        page = self._context().new_page()
         try:
             status = self._goto_clear(page, url, wait_for or selectors.get("job_card"))
             if status == "blocked":
@@ -120,7 +129,7 @@ class PlaywrightSession:
     def warm(self, url: str) -> bool:
         """Load a page to establish Cloudflare clearance for the context.
         Returns True if the page is usable (not stuck on a challenge)."""
-        page = self.ctx.new_page()
+        page = self._context().new_page()
         try:
             page.goto(url, wait_until="domcontentloaded")
             deadline = time.monotonic() + (self.timeout / 1000) * 2
@@ -153,7 +162,7 @@ class PlaywrightSession:
         return None
 
     def detail(self, url: str) -> str:
-        page = self.ctx.new_page()
+        page = self._context().new_page()
         try:
             status = self._goto_clear(page, url, "body")
             if status == "blocked":

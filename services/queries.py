@@ -44,7 +44,7 @@ def group_roles(rows: list[dict]) -> list[dict]:
     return list(by_id.values())
 
 
-def list_roles(rows, status="open", company=None, min_rank=None, q=None,
+def list_roles(rows, status: str | None = "open", company=None, min_rank=None, q=None,
                sort="seniority") -> list[dict]:
     """Group + filter + sort roles. `status` falsy or "all" disables the status
     filter. The one filter/sort policy shared by CLI and web."""
@@ -69,7 +69,7 @@ def list_roles(rows, status="open", company=None, min_rank=None, q=None,
     return out
 
 
-def open_roles(rows, company=None, min_rank=None, status="open") -> list[dict]:
+def open_roles(rows, company=None, min_rank=None, status: str | None = "open") -> list[dict]:
     """Back-compat wrapper over list_roles (CLI `roles` command)."""
     return list_roles(rows, status=status, company=company, min_rank=min_rank)
 

@@ -19,7 +19,7 @@ from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup
 
-from scrapers.htmltext import html_to_markdown
+from scrapers.htmltext import attr_str, html_to_markdown
 from scrapers.result import EMPTY, OK, ListingResult
 
 HOST = "https://app.screenloop.com"
@@ -50,11 +50,11 @@ def board_url(careers_url: str) -> str:
 def react_props(html: str, component: str) -> dict | None:
     """The JSON a page hands to the named React component, or None if absent."""
     soup = BeautifulSoup(html or "", "lxml")
-    tag = soup.find(attrs={"data-react-class": component})
+    tag = soup.select_one(f'[data-react-class="{component}"]')
     if tag is None:
         return None
     try:
-        props = json.loads(tag.get("data-react-props") or "")
+        props = json.loads(attr_str(tag, "data-react-props"))
     except ValueError:
         return None
     return props if isinstance(props, dict) else None

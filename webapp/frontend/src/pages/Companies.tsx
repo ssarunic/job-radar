@@ -1,19 +1,11 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { api, apiSend } from "../api";
+import { api, type CompanyView } from "../api";
 import Modal from "../components/Modal";
 import { useScrollRestore } from "../hooks";
 
-type Company = {
-  name: string;
-  slug: string;
-  ats_type: string | null;
-  ats_slug: string | null;
-  careers_url: string | null;
-  active: boolean;
-  open_roles: number;
-};
+type Company = CompanyView;
 
 export default function Companies() {
   const qc = useQueryClient();
@@ -45,13 +37,12 @@ export default function Companies() {
     );
   const [adding, setAdding] = useState(false);
 
-  const companies = useQuery({ queryKey: ["companies"], queryFn: () => api("/companies") });
+  const companies = useQuery({ queryKey: ["companies"], queryFn: api.companies });
 
   useScrollRestore(location.search, !!companies.data);
 
   const toggle = useMutation({
-    mutationFn: (v: { slug: string; active: boolean }) =>
-      apiSend(`/companies/${v.slug}`, "PATCH", { active: v.active }),
+    mutationFn: (v: { slug: string; active: boolean }) => api.setActive(v.slug, v.active),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["companies"] }),
   });
 
@@ -60,7 +51,7 @@ export default function Companies() {
     (c) =>
       !q ||
       c.name.toLowerCase().includes(q) ||
-      (c.ats_type ?? "").toLowerCase().includes(q) ||
+      c.ats_type.toLowerCase().includes(q) ||
       c.slug.toLowerCase().includes(q),
   );
   const rows = matches.filter((c) => showAll || c.open_roles > 0);
@@ -68,7 +59,7 @@ export default function Companies() {
   const inactive = rows.filter((c) => !c.active);
 
   const noneFollowed =
-    companies.data && (companies.data.companies ?? []).length === 0;
+    companies.data && companies.data.companies.length === 0;
 
   return (
     <div className="page">
@@ -133,7 +124,7 @@ function FollowModal({ onClose }: { onClose: () => void }) {
   const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
   const follow = useMutation({
-    mutationFn: (val: string) => apiSend("/companies", "POST", { query: val }),
+    mutationFn: api.follow,
     onSuccess: (data) => {
       const c = data.company;
       const found = data.scanned
@@ -141,8 +132,8 @@ function FollowModal({ onClose }: { onClose: () => void }) {
         : "";
       setMsg({ kind: "ok", text: `Following ${c.name} via ${c.ats_type}${found}.` });
       setQuery("");
-      qc.invalidateQueries({ queryKey: ["companies"] });
-      qc.invalidateQueries({ queryKey: ["stats"] });
+      void qc.invalidateQueries({ queryKey: ["companies"] });
+      void qc.invalidateQueries({ queryKey: ["stats"] });
     },
     onError: (e: Error) => setMsg({ kind: "err", text: e.message }),
   });
@@ -190,9 +181,9 @@ function CompanyRow({
     <div
       className="row clickable"
       style={{ opacity: c.active ? 1 : 0.55 }}
-      onClick={() =>
-        navigate(`/companies/${c.slug}`, { state: { fromSearch: location.search } })
-      }
+      onClick={() => {
+        void navigate(`/companies/${c.slug}`, { state: { fromSearch: location.search } });
+      }}
     >
       <div className="row-main">
         <span className="company">{c.name}</span>

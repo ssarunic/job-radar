@@ -100,6 +100,7 @@ def test_detect_ats_direct_host():
 
 def test_discovery_direct_recruitee_url():
     info = discovery._from_url("https://acme.recruitee.com/")
+    assert info is not None
     assert info["ats_type"] == "recruitee" and info["careers_url"] == "https://acme.recruitee.com/"
 
 
@@ -107,6 +108,7 @@ def test_discovery_custom_domain_detects_recruitee_no_slug_needed():
     http = FakeHttp([])
     http.body = '<script src="https://careers-analytics.recruitee.com/x.js"></script>'
     info = discovery._from_url("https://careers.hostaway.com/o/staff-pm-ai", http)
+    assert info is not None
     assert info["ats_type"] == "recruitee"
     assert info["careers_url"] == "https://careers.hostaway.com/o/staff-pm-ai"
     assert info["name"] == "Hostaway"                     # SLD, not the "careers" subdomain

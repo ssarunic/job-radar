@@ -15,7 +15,7 @@ class Company:
     sub_industry: str = ""
     hq_location: str = ""
     total_funding: str = ""           # original string, no conversion (product-spec §7)
-    main_investors: list = field(default_factory=list)
+    main_investors: list[str] = field(default_factory=list[str])
     year_founded: str = ""
     employee_count: str = ""          # original string / range
     revenue: str = ""
@@ -23,7 +23,7 @@ class Company:
     last_updated_utc: str = ""
     notes: str = ""
 
-    def to_frontmatter(self) -> dict:
+    def to_frontmatter(self) -> dict[str, object]:
         return {
             "name": self.name,
             "slug": self.slug,

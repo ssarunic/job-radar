@@ -146,6 +146,7 @@ def test_detect_ats_marker():
 def test_discovery_from_deep_job_link():
     deep = "https://fsr.cvmailuk.com/mishcon/main.cfm?page=jobSpecific&jobId=78477&rcd=607833&srxksl=1"
     info = discovery._from_url(deep)
+    assert info is not None
     assert info["ats_type"] == "cvmail"
     assert info["ats_slug"] == "mishcon"
     assert info["name"] == "Mishcon"

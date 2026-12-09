@@ -2,11 +2,12 @@
 from models.job_posting import JobPosting, _slugify, canonical_url
 
 
-def _jp(**kw):
-    base = dict(company="Monzo", company_slug="monzo", title_raw="Senior Product Manager",
-                locations=["London"], job_ad_url="https://job-boards.greenhouse.io/monzo/jobs/123")
-    base.update(kw)
-    return JobPosting(**base)
+def _jp(title_raw: str = "Senior Product Manager", locations: list[str] | None = None,
+        job_ad_url: str = "https://job-boards.greenhouse.io/monzo/jobs/123",
+        description: str = "") -> JobPosting:
+    return JobPosting(company="Monzo", company_slug="monzo", title_raw=title_raw,
+                      locations=["London"] if locations is None else locations,
+                      job_ad_url=job_ad_url, description=description)
 
 
 def test_id_stable_for_same_url():

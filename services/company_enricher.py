@@ -71,13 +71,13 @@ def enrich(company: dict, postings: list, claude, now_iso: str) -> Company:
 
     ai = claude.extract_company(text, c.name) if (claude and text) else None
     if ai:
-        c.description = ai.get("description", "") or ""
-        c.industry = ai.get("industry", "") or ""
-        c.sub_industry = ai.get("sub_industry", "") or ""
-        c.hq_location = ai.get("hq_location", "") or ""
-        c.total_funding = ai.get("total_funding", "") or ""
-        c.employee_count = ai.get("employee_count", "") or ""
-        c.year_founded = str(ai.get("year_founded") or "")
+        c.description = ai.description
+        c.industry = ai.industry
+        c.sub_industry = ai.sub_industry
+        c.hq_location = ai.hq_location
+        c.total_funding = ai.total_funding
+        c.employee_count = ai.employee_count
+        c.year_founded = str(ai.year_founded or "")
         notes.append("AI-enriched from job description")
     else:
         c.description = _about_blurb(text, c.name)

@@ -9,13 +9,13 @@ DIFF = [
 ]
 
 
-def _sender():
-    calls = []
+class _Sender:
+    """Fake ntfy send(); records each call."""
+    def __init__(self):
+        self.calls: list[dict] = []
 
-    def send(url, title, body, http):
-        calls.append({"url": url, "title": title, "body": body})
-    send.calls = calls
-    return send
+    def __call__(self, url, title, body, http):
+        self.calls.append({"url": url, "title": title, "body": body})
 
 
 def test_new_rows_only_added_and_reopened():
@@ -39,14 +39,14 @@ def test_build_message_truncates():
 
 
 def test_notify_disabled_does_not_send():
-    s = _sender()
+    s = _Sender()
     settings = {"notify": {"enabled": False, "provider": "ntfy", "ntfy_topic": "t"}}
     assert notify.notify(DIFF, settings, http=None, sender=s) is False
     assert s.calls == []
 
 
 def test_notify_sends_on_new_roles():
-    s = _sender()
+    s = _Sender()
     settings = {"notify": {"enabled": True, "provider": "ntfy", "ntfy_topic": "my-topic"}}
     assert notify.notify(DIFF, settings, http=None, sender=s) is True
     assert len(s.calls) == 1
@@ -56,7 +56,7 @@ def test_notify_sends_on_new_roles():
 
 
 def test_notify_no_send_when_no_new_rows():
-    s = _sender()
+    s = _Sender()
     only_updates = [{"change": "updated", "company": "X", "title": "PM", "location": ""},
                     {"change": "closed", "company": "Y", "title": "PM", "location": ""}]
     settings = {"notify": {"enabled": True, "provider": "ntfy", "ntfy_topic": "t"}}
@@ -65,7 +65,7 @@ def test_notify_no_send_when_no_new_rows():
 
 
 def test_notify_empty_sends_heartbeat_ntfy():
-    s = _sender()
+    s = _Sender()
     settings = {"notify": {"enabled": True, "provider": "ntfy", "ntfy_topic": "t"}}
     only_updates = [{"change": "updated", "company": "X", "title": "PM", "location": ""}]
     sent = notify.notify(only_updates, settings, http=None, sender=s, notify_empty=True,
@@ -82,7 +82,7 @@ def test_notify_empty_flags_failed_companies():
 
 
 def test_notify_no_heartbeat_when_notify_empty_false():
-    s = _sender()
+    s = _Sender()
     settings = {"notify": {"enabled": True, "provider": "ntfy", "ntfy_topic": "t"}}
     only_updates = [{"change": "updated", "company": "X", "title": "PM", "location": ""}]
     assert notify.notify(only_updates, settings, http=None, sender=s) is False
@@ -90,7 +90,7 @@ def test_notify_no_heartbeat_when_notify_empty_false():
 
 
 def test_notify_requires_topic():
-    s = _sender()
+    s = _Sender()
     settings = {"notify": {"enabled": True, "provider": "ntfy", "ntfy_topic": ""}}
     assert notify.notify(DIFF, settings, http=None, sender=s) is False
 
@@ -111,13 +111,13 @@ SLACK_DIFF = [
 ]
 
 
-def _slack_sender():
-    calls = []
+class _SlackSender:
+    """Fake Slack send(); records each call."""
+    def __init__(self):
+        self.calls: list[dict] = []
 
-    def send(webhook, text, blocks, http):
-        calls.append({"webhook": webhook, "text": text, "blocks": blocks})
-    send.calls = calls
-    return send
+    def __call__(self, webhook, text, blocks, http):
+        self.calls.append({"webhook": webhook, "text": text, "blocks": blocks})
 
 
 def test_slack_blocks_deep_link_to_web_app():
@@ -141,7 +141,7 @@ def test_slack_blocks_fall_back_to_external_when_no_web_base_url():
 
 
 def test_notify_slack_sends_with_webhook():
-    s = _slack_sender()
+    s = _SlackSender()
     settings = {"web_base_url": "http://pi:8765",
                 "notify": {"enabled": True, "provider": "slack",
                            "slack_webhook": "https://hooks.slack.com/services/XXX"}}
@@ -152,7 +152,7 @@ def test_notify_slack_sends_with_webhook():
 
 def test_notify_slack_reads_webhook_from_env(monkeypatch):
     monkeypatch.setenv("SLACK_WEBHOOK_URL", "https://hooks.slack.com/services/ENV")
-    s = _slack_sender()
+    s = _SlackSender()
     settings = {"notify": {"enabled": True, "provider": "slack", "slack_webhook": ""}}
     assert notify.notify(SLACK_DIFF, settings, http=None, sender=s) is True
     assert s.calls[0]["webhook"] == "https://hooks.slack.com/services/ENV"
@@ -160,13 +160,13 @@ def test_notify_slack_reads_webhook_from_env(monkeypatch):
 
 def test_notify_slack_requires_webhook(monkeypatch):
     monkeypatch.delenv("SLACK_WEBHOOK_URL", raising=False)
-    s = _slack_sender()
+    s = _SlackSender()
     settings = {"notify": {"enabled": True, "provider": "slack", "slack_webhook": ""}}
     assert notify.notify(SLACK_DIFF, settings, http=None, sender=s) is False
 
 
 def test_notify_empty_sends_slack_heartbeat():
-    s = _slack_sender()
+    s = _SlackSender()
     settings = {"notify": {"enabled": True, "provider": "slack",
                            "slack_webhook": "https://hooks.slack.com/services/XXX"}}
     only_updates = [{"change": "closed", "company": "Y", "title": "PM", "location": ""}]

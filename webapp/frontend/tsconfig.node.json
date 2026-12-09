@@ -1,0 +1,6 @@
+{
+  // vite.config.ts runs in Node, not the browser: Node types here only.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "lib": ["ESNext"], "types": ["node"] },
+  "include": ["vite.config.ts"]
+}

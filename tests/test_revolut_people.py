@@ -127,14 +127,15 @@ def test_next_data_absent_or_invalid_is_empty():
                      "{broken</script>") == {}
 
 
-def test_web_listing_maps_positions():
+def test_web_listing_maps_positions(monkeypatch):
     f = _web_fetcher()
-    f._get = lambda url: _FakeResp(text=_next_page({"positions": [
+    resp = _FakeResp(text=_next_page({"positions": [
         {"id": "6e84f229", "text": "Entrepreneur in Residence",
          "locations": [{"name": "London", "type": "office", "country": "United Kingdom"},
                        {"name": "UK - Remote", "type": "remote", "country": "United Kingdom"}]},
         {"id": None, "text": "ghost entry"},          # no id -> dropped
     ]}))
+    monkeypatch.setattr(f, "_get", lambda url: resp)
     res = f.listing()
     assert res.status == "ok"
     assert len(res.postings) == 1
@@ -145,25 +146,26 @@ def test_web_listing_maps_positions():
     assert row["source_detail"] == "RevolutPeople"
 
 
-def test_web_listing_403_is_blocked_and_500_is_error():
+def test_web_listing_403_is_blocked_and_500_is_error(monkeypatch):
     f = _web_fetcher()
-    f._get = lambda url: _FakeResp(status=403)
+    monkeypatch.setattr(f, "_get", lambda url: _FakeResp(status=403))
     assert f.listing().status == "blocked"
-    f._get = lambda url: _FakeResp(status=500)
+    monkeypatch.setattr(f, "_get", lambda url: _FakeResp(status=500))
     assert f.listing().status == "error"
 
 
-def test_web_listing_no_positions_is_empty():
+def test_web_listing_no_positions_is_empty(monkeypatch):
     f = _web_fetcher()
-    f._get = lambda url: _FakeResp(text=_next_page({"positions": []}))
+    monkeypatch.setattr(f, "_get", lambda url: _FakeResp(text=_next_page({"positions": []})))
     assert f.listing().status == "empty"
 
 
-def test_web_detail_markdown_and_string_country_location():
+def test_web_detail_markdown_and_string_country_location(monkeypatch):
     f = _web_fetcher()
-    f._get = lambda url: _FakeResp(text=_next_page({"position": {
+    resp = _FakeResp(text=_next_page({"position": {
         "id": "abc", "text": "Entrepreneur in Residence",
         "description": "<h3>About</h3><ul><li>Own the <strong>bet</strong></li></ul>"}}))
+    monkeypatch.setattr(f, "_get", lambda url: resp)
     md = f.detail("https://www.revolut.com/careers/position/abc/")
     assert "### About" in md
     assert "- Own the **bet**" in md
@@ -172,12 +174,12 @@ def test_web_detail_markdown_and_string_country_location():
         "Spain (remote)"
 
 
-def test_web_detail_error_paths_return_empty():
+def test_web_detail_error_paths_return_empty(monkeypatch):
     f = _web_fetcher()
     assert f.detail("") == ""
-    f._get = lambda url: _FakeResp(status=404)
+    monkeypatch.setattr(f, "_get", lambda url: _FakeResp(status=404))
     assert f.detail("https://www.revolut.com/careers/position/abc/") == ""
     def _boom(url):
         raise RuntimeError("net down")
-    f._get = _boom
+    monkeypatch.setattr(f, "_get", _boom)
     assert f.detail("https://www.revolut.com/careers/position/abc/") == ""

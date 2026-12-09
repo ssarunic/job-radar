@@ -19,13 +19,16 @@ BONUS = {"compensationType": "Bonus", "currencyCode": "GBP",
 
 def test_salary_extracted():
     s = _salary(_job([SALARY, EQUITY]))
+    assert s is not None
     assert (s["min"], s["max"], s["currency"]) == (140000, 170000, "GBP")
     assert s["original_text"] == "£140K – £170K • Offers Equity"
     assert s["compensation_type"] == "Base Only"   # equity doesn't change the enum
 
 
 def test_bonus_sets_base_plus_bonus():
-    assert _salary(_job([SALARY, BONUS]))["compensation_type"] == "Base+Bonus"
+    s = _salary(_job([SALARY, BONUS]))
+    assert s is not None
+    assert s["compensation_type"] == "Base+Bonus"
 
 
 def test_no_salary_component_returns_none():

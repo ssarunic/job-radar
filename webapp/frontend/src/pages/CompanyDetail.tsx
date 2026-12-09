@@ -1,10 +1,10 @@
 import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { api, apiSend, RANK_LABEL, fmtSalary } from "../api";
+import { api, RANK_LABEL, fmtSalary } from "../api";
 
 export default function CompanyDetail() {
-  const { slug } = useParams();
+  const { slug = "" } = useParams();
   // The list passes its search query via link state; back returns to that exact view.
   const fromSearch =
     (useLocation().state as { fromSearch?: string } | null)?.fromSearch ?? "";
@@ -12,14 +12,14 @@ export default function CompanyDetail() {
   const qc = useQueryClient();
   const detail = useQuery({
     queryKey: ["company", slug],
-    queryFn: () => api(`/companies/${slug}`),
+    queryFn: () => api.company(slug),
   });
 
   const toggle = useMutation({
-    mutationFn: (active: boolean) => apiSend(`/companies/${slug}`, "PATCH", { active }),
+    mutationFn: (active: boolean) => api.setActive(slug, active),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["company", slug] });
-      qc.invalidateQueries({ queryKey: ["companies"] });
+      void qc.invalidateQueries({ queryKey: ["company", slug] });
+      void qc.invalidateQueries({ queryKey: ["companies"] });
     },
   });
 
@@ -36,7 +36,7 @@ export default function CompanyDetail() {
     );
 
   const c = detail.data.company;
-  const roles = detail.data.roles as any[];
+  const roles = detail.data.roles;
 
   return (
     <div className="page">
@@ -48,7 +48,7 @@ export default function CompanyDetail() {
           <span className="pill">{c.ats_type}</span>
           <span className="pill">{c.open_roles} open</span>
           {!c.active && <span className="badge closed">unfollowed</span>}
-          <button disabled={toggle.isPending} onClick={() => toggle.mutate(!c.active)}>
+          <button disabled={toggle.isPending} onClick={() => { toggle.mutate(!c.active); }}>
             {c.active ? "Unfollow" : "Re-follow"}
           </button>
         </div>
@@ -66,8 +66,8 @@ export default function CompanyDetail() {
               <span className="title">{j.title_raw}</span>
             </div>
             <div className="row-meta">
-              <span className="pill">{RANK_LABEL[j.seniority_rank] || j.seniority_level}</span>
-              <span className="loc">{(j.locations || []).join(", ")}</span>
+              <span className="pill">{RANK_LABEL[j.seniority_rank] ?? j.seniority_level}</span>
+              <span className="loc">{j.locations.join(", ")}</span>
               {fmtSalary(j.salary) && <span className="salary">{fmtSalary(j.salary)}</span>}
               <span className="muted date">{j.first_seen}</span>
             </div>

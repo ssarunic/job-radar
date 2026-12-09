@@ -18,9 +18,9 @@ from __future__ import annotations
 import html as _html
 from urllib.parse import parse_qs, urljoin, urlsplit
 
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Tag
 
-from scrapers.htmltext import html_to_markdown
+from scrapers.htmltext import attr_str, html_to_markdown
 from scrapers.result import EMPTY, OK, ListingResult
 
 _MAX_PAGES = 20
@@ -71,7 +71,7 @@ def _parse_board(html: str, base: str) -> list[dict]:
         out.append({
             "title": " ".join(link.get_text(" ", strip=True).split()),
             "location": location,
-            "url": normalize_job_url(link["href"], base),
+            "url": normalize_job_url(attr_str(link, "href"), base),
             "posted_date": None,      # cvMail exposes no dates
             "description": "",        # detail page brings the body
             "source_type": "ATS",
@@ -83,12 +83,12 @@ def _parse_board(html: str, base: str) -> list[dict]:
 def _paging_form(html: str, base: str) -> tuple[str, dict, int] | None:
     """(action_url, post_data, total_pages) of the board's paging form, if any."""
     soup = BeautifulSoup(html, "lxml")
-    form = soup.find("form", attrs={"name": "paging"})
+    form = soup.select_one('form[name="paging"]')
     if form is None:
         return None
-    action = urljoin(base, _html.unescape(form.get("action") or ""))
-    data = {inp.get("name"): inp.get("value", "")
-            for inp in form.find_all("input", type="hidden") if inp.get("name")}
+    action = urljoin(base, _html.unescape(attr_str(form, "action")))
+    data = {attr_str(inp, "name"): attr_str(inp, "value")
+            for inp in form.select('input[type="hidden"]') if attr_str(inp, "name")}
     pages = len(soup.select('select[name="jump_page"] option')) or 1
     return action, data, pages
 
@@ -137,7 +137,7 @@ class CvMailFetcher:
             if len(label) > 60:
                 continue
             value_td = label_td.find_next("td", class_="jobValueStyle")
-            if not label or value_td is None:
+            if not label or not isinstance(value_td, Tag):
                 continue
             if label.lower() == "description":
                 description = html_to_markdown(value_td.decode_contents())

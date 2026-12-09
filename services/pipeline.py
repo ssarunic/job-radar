@@ -205,11 +205,10 @@ def process_company(company: dict, profile: dict, raw_listing: list[dict],
             salary_text = raw.get("salary_text") or body
             sal_dict = claude.extract_salary(salary_text) if claude else None
             if sal_dict:
-                jp.salary = Salary(min=sal_dict.get("salary_min"),
-                                   max=sal_dict.get("salary_max"),
-                                   currency=sal_dict.get("currency"),
-                                   original_text=sal_dict.get("original_text"))
-                jp.compensation_type = sal_dict.get("compensation_type", "Not Stated")
+                jp.salary = Salary(min=sal_dict.salary_min, max=sal_dict.salary_max,
+                                   currency=sal_dict.currency,
+                                   original_text=sal_dict.original_text)
+                jp.compensation_type = sal_dict.compensation_type
             else:
                 jp.salary, jp.compensation_type = salary_parser.parse(salary_text)
 

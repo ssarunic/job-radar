@@ -35,4 +35,6 @@ posts new roles to Slack. See `specs/deploy.md` (and `[[deploy-pipeline]]` memor
 
 **Lint/test (CI-gated, run before pushing):** `ruff check .` (config in `ruff.toml`;
 broad `except` is an intentional pattern so `BLE` is off), `python -m pytest tests/
-webapp/backend/tests/ -q`, and in `webapp/frontend/`: `npm run lint` (ESLint) + `npm run build`.
+webapp/backend/tests/ -q`, `pyright` (config in `pyrightconfig.json`), and in `webapp/frontend/`:
+`npm run lint` (ESLint) + `npm run build` (runs `tsc`). After changing an API model, run
+`npm run gen:api` and commit `src/api-types.ts` — see `specs/type-safety.md`.

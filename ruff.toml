@@ -5,10 +5,22 @@ target-version = "py312"
 extend-exclude = [".venv", "webapp/frontend", "outputs/__pycache__"]
 
 [lint]
-select = ["E", "F", "W", "I", "B"]   # pycodestyle, pyflakes, warnings, import-sort, bugbear
+select = [
+  "E", "F", "W", "I", "B",   # pycodestyle, pyflakes, warnings, import-sort, bugbear
+  "ANN",                     # type annotations; ANN401 bans `Any` (see per-file-ignores)
+  "PGH003",                  # no blanket `# type: ignore` — name the rule being silenced
+]
 ignore = [
   "E741",   # ambiguous name `l`: used deliberately for location/line in tight loops
 ]
 
 # Broad `except Exception` is an intentional pattern here (keep the batch alive — README §16),
 # so flake8-blind-except (BLE) is left out of `select` rather than annotated at every site.
+
+[lint.per-file-ignores]
+# Annotation ratchet, mirroring the `strict` list in pyrightconfig.json: the paths in
+# this negated glob must be fully annotated; everywhere else only ANN401 (explicit
+# `Any`) applies. When a module joins pyright's strict list, add it here too.
+"!{models/**,scripts/scheduler.py,scrapers/htmltext.py,scrapers/rate_limiter.py,services/claude_service.py,services/salary_parser.py,services/store.py,webapp/backend/schemas.py,webapp/backend/export_openapi.py}" = [
+  "ANN001", "ANN002", "ANN003", "ANN201", "ANN202", "ANN204", "ANN205", "ANN206",
+]

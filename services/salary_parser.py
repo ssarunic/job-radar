@@ -23,7 +23,7 @@ RANGE_RX = re.compile(_CUR + r"\s*" + _AMT +
 SINGLE_RX = re.compile(_CUR + r"\s*" + _AMT, re.IGNORECASE)
 
 
-def _to_int(token: str):
+def _to_int(token: str) -> int | None:
     if not token:
         return None
     t = token.strip().lower().replace(",", "").replace(" ", "")
@@ -154,7 +154,7 @@ def _header_employment(body: str) -> str:
     return m.group(1).strip() if m else ""
 
 
-def classify_employment(raw_value: str, body: str) -> str:
+def classify_employment(raw_value: str | None, body: str) -> str:
     """Normalise a structured employment value (Ashby 'FullTime', Workday 'Full time',
     SR 'Contractor', 'Fixed-term'…, or an `Employment type:` header line in the detail
     text) and fall back to body heuristics (product-spec §10, #4)."""

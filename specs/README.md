@@ -42,14 +42,17 @@ deliberately rather than letting code drift from it.
 - **Web features:** [`setup-wizard.md`](setup-wizard.md) · [`job-notes-applied.md`](job-notes-applied.md) · [`company-management.md`](company-management.md) · [`web-refresh-and-activity.md`](web-refresh-and-activity.md) · [`activity-search.md`](activity-search.md) · [`notifications.md`](notifications.md) · [`job-markdown-export.md`](job-markdown-export.md) · [`design-system.md`](design-system.md)
 - **MCP server:** [`mcp-server.md`](mcp-server.md) — tools, transport, host allowlist ([user-side setup](../docs/claude-mcp.md))
 - **ATS adapters:** [`oracle-adapter.md`](oracle-adapter.md) · [`recruitee-adapter.md`](recruitee-adapter.md) · [`revolut-people-adapter.md`](revolut-people-adapter.md) · [`cvmail-adapter.md`](cvmail-adapter.md) · [`workable-adapter.md`](workable-adapter.md) · [`screenloop-adapter.md`](screenloop-adapter.md)  (the JSON-API adapters — greenhouse/ashby/lever/smartrecruiters/workday/talemetry — are covered in `build-spec.md` §4.1)
+- **Type safety:** [`type-safety.md`](type-safety.md) — what pyright/ruff/tsc/eslint enforce, the strict ratchet, Pydantic boundaries, generated API types
 - **Deploy:** [`deploy.md`](deploy.md) — CI/CD runbook: tag-to-release → GHCR → push-deploy over Tailscale to a Raspberry Pi. Specific to the author's setup; treat it as an example self-host recipe.
 - **Backlog:** [`backlog.md`](backlog.md) 📋 — deferred ideas, not scheduled.
 
 ## Adding an ATS adapter
 
-Follow the shape of an existing one — a fetcher class with
-`listing() -> ListingResult` and `detail(url) -> markdown`, plus `rung_name`,
-`needs_detail`, `check_robots` attributes. Register it in `scrapers/ladder.py`
+Follow the shape of an existing one: a fetcher class satisfying the `Fetcher`
+protocol in `scrapers/result.py`. That means `listing() -> ListingResult`,
+`detail(url) -> markdown`, context-manager methods, and the `rung_name`,
+`needs_detail`, `check_robots` and `live_listing` attributes. Pyright checks it
+against the protocol. Register it in `scrapers/ladder.py`
 (a `detect_ats` marker + a `_build_rungs` rung) and in `services/discovery.py`
 if it should be followable by pasting a URL. Write network-free tests with a
 faked HTTP layer (`tests/test_talemetry.py` is a good template), and add a
@@ -63,7 +66,8 @@ data only, politely.
 - Keep each doc honest about **non-goals** — what we deliberately won't do is as
   important as what we will.
 - Tests are network-free: `python -m pytest tests/ webapp/backend/tests/`.
-  Lint: `ruff` (Python), `eslint` + Vite build (frontend).
+  Lint + types: `ruff` and `pyright` (Python); `eslint` and `npm run build`, which runs
+  `tsc` (frontend). See [`type-safety.md`](type-safety.md).
 - Trunk-based: feature branch → PR (CI gate) → squash to main → `git tag vX.Y.Z`
   builds and deploys (see [`deploy.md`](deploy.md)).
 - [`CLAUDE.md`](../CLAUDE.md) at the repo root is the working agreement for AI
